@@ -149,9 +149,10 @@ def build_torchscript_func(n):
         if ("*)" not in t and "->" not in t)
     ]  # e.g. Tensor(float) -> Tensor; exception: aten::unbind(Tensor(a -> *) self, ...
     # print(n.name, n.id, input_types)
-    input_types[0] = re.sub(
-        r"^.*?\(", "", input_types[0]
-    )  # Strip the op name, e.g. aten::zeros(int[] -> int[]
+    if input_types:  # Empty for ops without arguments, e.g. aten::is_grad_enabled()
+        input_types[0] = re.sub(
+            r"^.*?\(", "", input_types[0]
+        )  # Strip the op name, e.g. aten::zeros(int[] -> int[]
     # print(n.name, n.id, input_types)
     output_types = (
         tmp[-1].lstrip(" (").rstrip(")").split(", ")
@@ -159,6 +160,7 @@ def build_torchscript_func(n):
     # print(n.id, input_types, output_types)
     tmp = []
     for t in output_types:
+        t = re.sub(r" \w+$", "", t)  # Drop the return name, e.g. bool _0 -> bool
         if t == "Tensor[]" or t == "Tensor(a)[]":
             tmp.append("Tensor[]")
         elif "Tensor" in t:
